@@ -1,15 +1,12 @@
-# FlashYun media adapter
+# SOLOMON media adapter
 
-Upstream: https://github.com/pulsejet/memories, Memories `v10.2.0`, commit
-`d59c33d94d4e9627565e2023eb3c5c798788ebe2`; go-vod `0.6.3`, Apache-2.0.
-FlashYun uses `go-vod/core`, `config`, `ffmpeg` and playlist formatting only.
+Upstream: https://github.com/pulsejet/memories, Memories `v11.1.5`, commit
+`cb8305e68f8a1b40746eda480dd739f9334c6975`; go-vod `0.7.3`, Apache-2.0.
+SOLOMON uses `go-vod/core`, `config`, `ffmpeg` and playlist formatting only.
 The Nextcloud HTTP server, database/catalog, frontend and numeric file identities
-are not part of the FlashYun runtime. Preserve upstream licensing and notices.
+are not part of the SOLOMON runtime. Preserve upstream licensing and notices.
 
-Maintained branch: `flashyun-media-adapter`. The parent repository pins the
-reviewed local fork commit. Commit and remote publication are separate steps;
-the bootstrap URL remains upstream until an authorized fork publication. Do not
-claim that the local commits are available from the upstream remote.
+Maintained branch: `solomon`. The parent pins the exact tested fork revision.
 
 Maintained differences:
 
@@ -26,7 +23,7 @@ Maintained differences:
 - One goroutine waits for each encoder; synchronous, idempotent destruction joins
   encoders before removing their generation-specific directory.
 - Encoder idle stop retains completed cache. `ManagerIdleTime=0` delegates expiry
-  to the embedding service; FlashYun Temporal owns retention/capacity cleanup.
+  to the embedding service; SOLOMON Temporal owns retention/capacity cleanup.
 - Context cancellation releases segment request waiters; one disconnected client
   does not kill a shared encoder needed by another client.
 - Failed process startup returns immediately instead of waiting for a chunk that

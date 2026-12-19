@@ -9,6 +9,7 @@ use OCA\Memories\Exif;
 use OCA\Memories\Service\BinExt;
 use OCA\Memories\Tests\Injected;
 use OCA\Memories\Tests\TestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * @internal
@@ -35,10 +36,9 @@ final class ExtractResult
  *   to ensure compatibility across different manufacturers and metadata formats.
  *
  * @internal
- *
- * @covers \OCA\Memories\Db\LivePhoto
- * @covers \OCA\Memories\Exif
  */
+#[CoversClass(LivePhoto::class)]
+#[CoversClass(Exif::class)]
 final class ExifExtractTest extends TestCase
 {
     #[Injected]
@@ -306,6 +306,7 @@ final class ExifExtractTest extends TestCase
         // CreateDate has no timezone info, but the epoch should stay the same.
         // '2021:07:10 16:51:26-07:00' (local timezone)
         $createDate = \DateTime::createFromFormat('Y:m:d H:i:sO', (string) ($res->exif['CreateDate'] ?? ''));
+        self::assertNotFalse($createDate);
         self::assertSame(1625961086, $createDate->getTimestamp());
 
         // Geolocation (Redlands, CA)

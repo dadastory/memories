@@ -62,12 +62,14 @@ declare module '@typings' {
     // local settings
     square_thumbs: boolean;
     high_res_cond: HighResCond | null;
+    high_res_skip_raw: boolean;
     show_face_rect: boolean;
     album_list_sort: number;
     skip_viewer_delete_confirm: boolean;
     video_volume: number;
     video_muted: boolean;
     video_speed: number;
+    video_quality_pixels: number;
     native_hdr: boolean;
   };
 
