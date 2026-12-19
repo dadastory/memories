@@ -101,12 +101,14 @@ type Manager struct {
 }
 
 type ProbeVideoData struct {
+	MediaType string
 	AudioOnly bool
 	Width     int
 	Height    int
 	Duration  time.Duration
 	FrameRate int
 	CodecName string
+	AVCCodec  string
 	BitRate   int
 	Rotation  int
 	HDR       bool
@@ -116,6 +118,7 @@ type ProbeVideoData struct {
 
 type Rendition struct {
 	Quality string
+	Codecs  string
 	Width   int
 	Height  int
 	Bitrate int
@@ -365,6 +368,7 @@ func (m *Manager) Renditions() []Rendition {
 	for _, s := range m.streams {
 		out = append(out, Rendition{
 			Quality: s.quality,
+			Codecs:  s.hlsCodecs(),
 			Width:   s.width,
 			Height:  s.height,
 			Bitrate: s.bitrate,
@@ -387,6 +391,10 @@ func (m *Manager) ChunkSize() int {
 
 func (m *Manager) Duration() time.Duration {
 	return m.probe.Duration
+}
+
+func (m *Manager) OriginalMediaType() string {
+	return m.probe.MediaType
 }
 
 func (m *Manager) getServiceToken() string {
@@ -503,6 +511,9 @@ func (m *Manager) EnsureCopySegments() ([]ffmpeg.Segment, bool) {
 }
 
 func (m *Manager) FrameRate() int {
+	if m.tc.AdaptivePreview {
+		return min(m.probe.FrameRate, ffmpeg.PreviewFPSCeiling)
+	}
 	return m.probe.FrameRate
 }
 
@@ -588,12 +599,14 @@ func (m *Manager) ffprobe(ctx context.Context) error {
 		}
 
 		m.probe = &ProbeVideoData{
+			MediaType: info.MediaType,
 			AudioOnly: info.AudioOnly,
 			Width:     info.Width,
 			Height:    info.Height,
 			Duration:  info.Duration,
 			FrameRate: info.FrameRate,
 			CodecName: info.CodecName,
+			AVCCodec:  info.AVCCodec,
 			BitRate:   info.BitRate,
 			Rotation:  info.Rotation,
 			HDR:       info.HDR,

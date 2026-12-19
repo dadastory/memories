@@ -19,6 +19,8 @@ func TestAdaptivePreviewRespectsSourcePolicyAndSharedReservation(t *testing.T) {
 		{"small source", 160, 90, 0, 360, 1},
 		{"policy ceiling", 1920, 1080, 0, 240, 2},
 		{"nonstandard source", 640, 320, 0, 360, 3},
+		{"automatic full HD", 1920, 1080, 0, 0, 6},
+		{"automatic 4K", 3840, 2160, 0, 0, 8},
 	} {
 		t.Run(item.name, func(t *testing.T) {
 			m := &Manager{c: &config.Config{}, tc: config.TCfg{AdaptivePreview: true, MaxHeight: item.ceiling, VideoBitrateKbps: 400, AudioBitrateKbps: 64, Threads: 2, BoundedWindow: true, ChunkSize: 4},
@@ -35,7 +37,7 @@ func TestAdaptivePreviewRespectsSourcePolicyAndSharedReservation(t *testing.T) {
 			}
 			reserved := 0
 			for _, stream := range m.streams {
-				if stream.width > width || stream.height > height || stream.height > item.ceiling || stream.width%2 != 0 || stream.height%2 != 0 {
+				if stream.width > width || stream.height > height || stream.height > m.tc.PreviewMaxHeight() || stream.width%2 != 0 || stream.height%2 != 0 {
 					t.Fatalf("invalid rendition dimensions: %dx%d", stream.width, stream.height)
 				}
 				spec := stream.spec(0, true)
@@ -64,7 +66,7 @@ func TestPreviewCopyRequiresKnownBudgetAndUniformCachedGrid(t *testing.T) {
 		{"qualified", 200000, true, false, false, true}, {"high bitrate", 900000, true, false, false, false}, {"unknown bitrate", 0, true, false, false, false}, {"no cached index", 200000, false, false, false, false}, {"irregular GOP", 200000, true, true, false, false}, {"HDR", 200000, true, false, true, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			m := &Manager{c: &config.Config{TempDir: t.TempDir()}, tc: config.TCfg{AdaptivePreview: true, MaxHeight: 360, VideoBitrateKbps: 400, AudioBitrateKbps: 64, BoundedWindow: true, ChunkSize: 4}, probe: &ProbeVideoData{Width: 640, Height: 360, CodecName: "h264", BitRate: test.bitrate, HDR: test.hdr, Duration: 8 * time.Second}, copyEligible: true, streams: make(map[string]*Stream)}
+			m := &Manager{c: &config.Config{TempDir: t.TempDir()}, tc: config.TCfg{AdaptivePreview: true, MaxHeight: 360, VideoBitrateKbps: 400, AudioBitrateKbps: 64, BoundedWindow: true, ChunkSize: 4}, probe: &ProbeVideoData{Width: 640, Height: 360, CodecName: "h264", AVCCodec: "avc1.64001f", BitRate: test.bitrate, HDR: test.hdr, Duration: 8 * time.Second}, copyEligible: true, streams: make(map[string]*Stream)}
 			if test.cached {
 				m.srcSegments = []ffmpeg.Segment{{Start: 0, Duration: 4}, {Start: 4, Duration: 4}}
 				if test.irregular {

@@ -50,7 +50,7 @@ func PreviewHeights(ceiling int) []int {
 		return nil
 	}
 	var heights []int
-	for _, height := range []int{144, 240, 360, 480, 720} {
+	for _, height := range []int{144, 240, 360, 480, 720, 1080, 1440, 2160} {
 		if height < ceiling {
 			heights = append(heights, height)
 		}
@@ -71,11 +71,11 @@ func (c TCfg) WindowBitrateKbps(audioOnly bool) int {
 	return streams * (c.VideoBitrateKbps + c.AudioBitrateKbps)
 }
 
-// Zero is automatic: the native adaptive ladder remains capped at 720p and
+// Zero is automatic: the native adaptive ladder remains capped at 2160p and
 // never upscales the source. Bitrate and encoder budgets still apply.
 func (c TCfg) PreviewMaxHeight() int {
 	if c.MaxHeight == 0 {
-		return 720
+		return 2160
 	}
 	return c.MaxHeight
 }

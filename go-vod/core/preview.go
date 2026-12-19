@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/pulsejet/memories/go-vod/config"
+	"github.com/pulsejet/memories/go-vod/ffmpeg"
 )
 
 // addAdaptivePreviewStreams only describes native streams. Run starts their
@@ -17,9 +18,9 @@ func (m *Manager) addAdaptivePreviewStreams() error {
 	if width < 2 || height < 2 {
 		return errors.New("invalid preview dimensions")
 	}
-	ceiling := min(height, m.tc.PreviewMaxHeight()) / 2 * 2
+	ceiling := min(height, m.tc.PreviewMaxHeight(), max(2, int(float64(height)*ffmpeg.PreviewWidthCeiling/float64(width)))) / 2 * 2
 	for _, target := range config.PreviewHeights(ceiling) {
-		scaledWidth := int(float64(width)*float64(target)/float64(height)) / 2 * 2
+		scaledWidth := min(ffmpeg.PreviewWidthCeiling, int(float64(width)*float64(target)/float64(height))) / 2 * 2
 		if scaledWidth < 2 {
 			continue
 		}
@@ -41,7 +42,7 @@ func (m *Manager) addAdaptivePreviewStreams() error {
 // source at preview admission to manufacture a remux optimization. The fixed
 // grid also preserves finite-window time/space admission and fragment IDs.
 func (m *Manager) previewCopyWithinBudget(videoBitrate int) bool {
-	if !m.copyEligible || m.probe.CodecName != "h264" || m.probe.HDR || m.probe.BitDepth > 8 || m.probe.Rotation != 0 || m.probe.BitRate < 1 || m.probe.BitRate > videoBitrate*1000 {
+	if !m.copyEligible || m.probe.AVCCodec == "" || m.probe.FrameRate > ffmpeg.PreviewFPSCeiling || m.probe.HDR || m.probe.BitDepth > 8 || m.probe.Rotation != 0 || m.probe.BitRate < 1 || m.probe.BitRate > videoBitrate*1000 {
 		return false
 	}
 	segments, ok := m.TryCacheCopySegments()

@@ -131,6 +131,14 @@ func Encoder(s Spec) string {
 	}
 }
 
+const (
+	// Adaptive H.264 previews fit High Profile level 4.2.
+	PreviewAVCCodec     = "avc1.64002a"
+	PreviewWidthCeiling = 3840
+	PreviewFPSCeiling   = 60
+	AACCodec            = "mp4a.40.2"
+)
+
 // BuildArgs renders the shared ffmpeg prefix for one rendition: input,
 // timestamp handling, filter graph, mapping and encoder quality. It returns
 // one argv element per slice entry — flags are appended individually, never
@@ -321,6 +329,9 @@ func BuildArgs(s Spec) []string {
 			"-preset", "faster",
 			"-crf", fmt.Sprintf("%d", s.QF),
 		)
+		if s.HLS && s.DisplayDimensions {
+			args = append(args, "-profile:v", "high", "-level:v", "4.2")
+		}
 	}
 
 	if s.Audio.CodecName != "" {
@@ -393,7 +404,11 @@ func SegmentArgs(s Spec, startID int, pattern, init string) []string {
 
 	if !s.Copy && !s.AudioOnly {
 		// HLS may otherwise duplicate VFR frames to match the probed r_frame_rate.
-		args = append(args, "-fps_mode", "passthrough")
+		if s.DisplayDimensions && s.FrameRate > PreviewFPSCeiling {
+			args = append(args, "-r", strconv.Itoa(PreviewFPSCeiling), "-fps_mode", "cfr")
+		} else {
+			args = append(args, "-fps_mode", "passthrough")
+		}
 
 		// No B-frames: their delay shifts video two frames after the audio cut,
 		// so the buffer ends short of the segment boundary and hls.js refetches

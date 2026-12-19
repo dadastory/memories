@@ -23,7 +23,7 @@ func MasterPlaylist(renditions []core.Rendition, frameRate int, query string) (s
 	m := m3u8.NewMasterPlaylist()
 	m.SetIndependentSegments(true)
 	for _, r := range sorted {
-		params := m3u8.VariantParams{Bandwidth: uint32(r.Bitrate), FrameRate: float64(frameRate)}
+		params := m3u8.VariantParams{Bandwidth: uint32(r.Bitrate), FrameRate: float64(frameRate), Codecs: r.Codecs}
 		if r.Width > 0 && r.Height > 0 {
 			params.Resolution = fmt.Sprintf("%dx%d", r.Width, r.Height)
 		}

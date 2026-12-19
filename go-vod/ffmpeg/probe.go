@@ -5,6 +5,7 @@ package ffmpeg
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,12 +33,14 @@ const (
 )
 
 type VideoInfo struct {
+	MediaType string
 	AudioOnly bool
 	Width     int
 	Height    int
 	Duration  time.Duration
 	FrameRate int
 	CodecName string
+	AVCCodec  string
 	BitRate   int
 	Rotation  int
 	HDR       bool
@@ -61,6 +64,7 @@ type sideData struct {
 
 type videoStream struct {
 	ffprobe.Stream
+	ExtraData      string     `json:"extradata"`
 	SideDataList   []sideData `json:"side_data_list"`
 	ColorTransfer  string     `json:"color_transfer"`
 	ColorPrimaries string     `json:"color_primaries"`
@@ -93,7 +97,7 @@ func ProbeWithFormats(ctx context.Context, bin, fileURL, headers, formats string
 	}
 	args = append(args, remoteInputArgs(headers)...)
 	args = append(args,
-		"-show_entries", "format:stream",
+		"-show_entries", "format:stream", "-show_data",
 		"-of", "json",
 		fileURL,
 	)
@@ -150,17 +154,83 @@ func ParseProbeJSON(data []byte) (VideoInfo, error) {
 	}
 
 	return VideoInfo{
+		MediaType: originalVideoType(out, *s),
 		Width:     s.Width,
 		Height:    s.Height,
 		Duration:  duration,
 		FrameRate: parseFrameRate(s.AvgFrameRate),
 		CodecName: s.CodecName,
+		AVCCodec:  avcCodec(s.CodecName, s.ExtraData),
 		BitRate:   bitRate,
 		Rotation:  probeRotation(*s),
 		HDR:       probeHDR(*s),
 		BitDepth:  probeBitDepth(s.PixFmt),
 		Audio:     probeAudio(out.Streams),
 	}, nil
+}
+
+// Preserve the probed container and codecs for native original playback. The
+// browser owns decoder support; unknown containers continue through HLS.
+func originalVideoType(out probeOutput, video videoStream) string {
+	if out.Format == nil {
+		return ""
+	}
+	var mediaType string
+	for _, format := range strings.Split(out.Format.FormatName, ",") {
+		switch format {
+		case "mp4", "mov":
+			mediaType = "video/mp4"
+		case "webm":
+			mediaType = "video/webm"
+		case "ogg":
+			mediaType = "video/ogg"
+		}
+	}
+	if mediaType == "" {
+		return ""
+	}
+	var codec string
+	switch video.CodecName {
+	case "h264":
+		codec = avcCodec(video.CodecName, video.ExtraData)
+	case "hevc":
+		codec = "hvc1"
+	case "vp8", "vp9", "av1", "theora":
+		codec = video.CodecName
+	}
+	if codec == "" {
+		return mediaType
+	}
+	audio := probeAudio(out.Streams)
+	switch audio.CodecName {
+	case "aac":
+		codec += ",mp4a.40.2"
+	case "opus", "vorbis":
+		codec += "," + audio.CodecName
+	case "":
+	default:
+		// Do not claim that an unknown audio decoder is supported.
+		return ""
+	}
+	return mediaType + `; codecs="` + codec + `"`
+}
+
+// avcCodec reads the AVCDecoderConfigurationRecord prefix in FFprobe's hex dump.
+func avcCodec(codec, extra string) string {
+	if codec != CodecH264 {
+		return ""
+	}
+	first, _, _ := strings.Cut(strings.TrimSpace(extra), "\n")
+	_, value, ok := strings.Cut(first, ":")
+	fields := strings.Fields(value)
+	if !ok || len(fields) < 2 || len(fields[0]) != 4 || len(fields[1]) != 4 {
+		return ""
+	}
+	prefix, err := hex.DecodeString(fields[0] + fields[1])
+	if err != nil || prefix[0] != 1 || prefix[1] == 0 || prefix[3] == 0 {
+		return ""
+	}
+	return "avc1." + hex.EncodeToString(prefix[1:])
 }
 
 // probeAudio describes the first audio stream; empty when silent.

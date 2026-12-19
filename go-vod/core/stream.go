@@ -386,8 +386,32 @@ func (s *Stream) serveFile(w http.ResponseWriter, filename string) {
 		return
 	}
 	defer f.Close()
-	w.Header().Set("Content-Type", "video/mp4")
+	w.Header().Set("Content-Type", s.hlsContentType())
 	io.Copy(w, f)
+}
+
+func (s *Stream) hlsContentType() string {
+	if s.quality == "audio" {
+		return "audio/mp4"
+	}
+	return "video/mp4"
+}
+
+func (s *Stream) hlsCodecs() string {
+	if s.m.probe.AudioOnly {
+		return ffmpeg.AACCodec
+	}
+	if !s.m.tc.AdaptivePreview {
+		return ""
+	}
+	video := ffmpeg.PreviewAVCCodec
+	if s.quality == QUALITY_DIRECT {
+		video = s.m.probe.AVCCodec
+	}
+	if s.m.probe.Audio.CodecName != "" {
+		return video + "," + ffmpeg.AACCodec
+	}
+	return video
 }
 
 func (s *Stream) waitForChunk(w http.ResponseWriter, chunk *Chunk) {

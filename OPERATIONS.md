@@ -13,6 +13,13 @@ claim that the local commits are available from the upstream remote.
 
 Maintained differences:
 
+- Expose the original container/codec media type from the existing probe for
+  native browser playback; original byte delivery and authorization remain in
+  the embedding service and its existing Storage Range authority.
+- Bounded adaptive descriptors support up to 2160p/3840px without enlarging
+  smaller sources; the embedding administrator still sets the encoding budget.
+  Progressive compatible playback uses the highest registered rendition.
+
 - Recognize pure audio and produce AAC HLS with an audio-only rendition.
 - Preserve MPEG-TS timestamps across seek restarts and normalize HLS audio rather
   than copying pre-seek packets. These use native FFmpeg muxer/encoder options.
